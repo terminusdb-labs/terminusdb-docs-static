@@ -1,8 +1,17 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+#
+#
+.next
+.env
+bun.lock
+deno.lock
+# Currently not built from TerminusCMS
+# src/menu.json
 
 # dependencies
 /node_modules
 node_modules
+node_modules.old/
 /.pnp
 .pnp.js
 
@@ -34,3 +43,19 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# test projects
+/test/
+
+# throwaway scripts
+/scripts/tmp/
+
+# generated test artifacts
+/scripts/docs-example-tests/intent-assertions.json
+/scripts/docs-example-tests/examples-manifest.json
+/scripts/docs-example-tests/coverage-audit.json
+src/app/docs/*/tests/blocks.test.mjs
+/test-results/
+
+# agent tooling (local)
+.claude/

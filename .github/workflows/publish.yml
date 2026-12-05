@@ -1,23 +1,47 @@
 name: Publish
 
 on:
+  push:
+    branches: [ "main" ]
+    paths: [ "**", ".github/workflows/publish.yml" ]
   schedule:
-    # Every 30 minutes
-    - cron: '0 6-18/2 * * *'
+    # Nightly at 1am
+    - cron: '0 1 * * 0'
   workflow_call:
   workflow_dispatch:
 
+# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
+concurrency:
+  group: "pages-prod"
+  cancel-in-progress: true
+
+permissions:
+  id-token: write
+  contents: read
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      - run: npm ci
-      - run: npm run build
-        env:
-          TERMINUSDB_API_TOKEN: ${{ secrets.TERMINUSDB_API_TOKEN }}
-      - run: curl -X POST ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }} -o /dev/null
-      - run: cd utils/ && npm i && node parse_to_sections.js
-        env:
-          TERMINUSDB_API_TOKEN: ${{ secrets.TERMINUSDB_API_TOKEN }}
+        with:
+          # Full history is required so scripts/generate-git-dates.mjs can
+          # derive accurate created/updated timestamps for each page.md.
+          # A shallow clone collapses every page to the single HEAD commit,
+          # which breaks footer dates and sitemap <lastmod>.
+          fetch-depth: 0
+      - run: npx bun install
+      - run: npx npm run build
+
+      - name: Build And Deploy
+        id: builddeploy
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_DEPLOY_TOKEN }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: "upload"
+          app_location: "out"
+          skip_app_build: true
+          skip_api_build: true
+          output_location: ''
+          deployment_environment: ''
